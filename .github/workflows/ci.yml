@@ -15,20 +15,44 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # Pinned Playwright 1.56.1 cannot provision Chromium on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify CI path classification
+        run: node --test scripts/classify-ci-change.test.mjs playtest/lib/session-arc-threat.test.mjs
+      - name: Classify exact changed paths
+        id: scope
+        run: node scripts/classify-ci-change.mjs >> "$GITHUB_OUTPUT"
+      - name: Verify README-only changes
+        if: steps.scope.outputs.lane == 'readme'
+        env:
+          DIFF_BASE: ${{ steps.scope.outputs.base }}
+          DIFF_HEAD: ${{ steps.scope.outputs.head }}
+        run: |
+          git diff --check "$DIFF_BASE" "$DIFF_HEAD"
+          test -s README.md
+      - name: Cache Node dependencies
+        if: steps.scope.outputs.lane != 'readme'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
       - name: Install dependencies
+        if: steps.scope.outputs.lane != 'readme'
         run: npm ci
       - name: Install Chromium
+        if: steps.scope.outputs.lane != 'readme'
         run: npx playwright install --with-deps chromium
       - name: Verify historical browser reference
+        if: steps.scope.outputs.lane != 'readme'
         # PLAYTEST_LOAD_MODE is the suite's documented, bounded (1.75x cap)
         # shared-machine gate (playtest/timing.mjs). Two consecutive master
         # runs failed on DIFFERENT marginal scenarios under runner load

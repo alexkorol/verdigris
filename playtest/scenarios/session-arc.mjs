@@ -7,6 +7,7 @@
  */
 
 import { loadMode } from '../timing.mjs';
+import { needsSessionArcPosition, sessionArcThreat } from '../lib/session-arc-threat.mjs';
 
 const nearestTrash = state => state.monsters
   .filter(monster => monster.rarity !== 'elite' && !/chorister|keeper/i.test(monster.name))
@@ -269,12 +270,11 @@ export default async function sessionArc({ connect, assert, recordMetrics }) {
     assert(nextRun.sceneMetadata.depth === 1 && nextRun.monsters.length > 0,
       'the scion voluntarily starts another populated run');
     fallenName = second.player.username;
-    const executioner = nearestTrash(nextRun);
-    assert(executioner, 'the second run contains a mortal threat');
+    const executioner = sessionArcThreat(nextRun);
+    assert(executioner, 'the second run contains a live melee threat');
     await second.devPrepareFinalDeath();
     await second.devTeleport(Math.round(executioner.x) + 1, Math.round(executioner.y));
     let deathSetup = null;
-    let lastDeathSetupAt = Date.now();
     const deathWaitStartedAt = Date.now();
     const deathObservations = [];
     let firstDeathObservation = null;
@@ -294,8 +294,9 @@ export default async function sessionArc({ connect, assert, recordMetrics }) {
         }
         throw error;
       }
-      const live = current.monsters.find(monster => monster.uuid === executioner.uuid)
-        || nearestTrash(current);
+      const live = current.monsters.find(monster => monster.uuid === executioner.uuid
+        && monster.hp?.current > 0 && monster.behaviour?.type === 'melee')
+        || sessionArcThreat(current);
       // Retain only existing observations: no extra state requests, retries,
       // setup mutations, or deadline changes are needed for failure evidence.
       const observation = {
@@ -318,11 +319,8 @@ export default async function sessionArc({ connect, assert, recordMetrics }) {
       if (!firstDeathObservation) firstDeathObservation = observation;
       deathObservations.push(observation);
       if (deathObservations.length > 16) deathObservations.shift();
-      if (live && current.lifecycle === 'alive'
-        && (current.x !== Math.round(live.x) + 1 || current.y !== Math.round(live.y)
-          || Date.now() - lastDeathSetupAt >= 1000)) {
+      if (live && current.lifecycle === 'alive' && needsSessionArcPosition(current, live)) {
         if (!deathSetup) {
-          lastDeathSetupAt = Date.now();
           deathSetup = (async () => {
             // Do not re-arm an already positioned player: a queued preparation
             // after a lethal hit could reset the lifecycle back to alive.
