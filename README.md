@@ -1,6 +1,6 @@
-# Verdigris
+# Multiplayer ARPG Prototype
 
-Verdigris is a WASD-first multiplayer action RPG about persistent **Houses**
+This prototype is a WASD-first multiplayer action RPG about persistent **Houses**
 (clans and lineages) and mortal **Scions**. **The native C++ game is the active
 product.** The old Vue/Node game is retained as historical source, not the
 current game to install, develop, or use for native acceptance.
@@ -104,7 +104,7 @@ rendered game. Passing those tests does not verify the Windows presentation.
 | Area | Purpose |
 | --- | --- |
 | `native/` | Active C++ client, authoritative simulation/server, tests, tools, and assets |
-| `docs/product/` | Product decisions and the Verdigris constitution |
+| `docs/product/` | Product decisions and the project constitution |
 | `docs/rebuild/` | Native implementation handoffs and evidence |
 | `orchestration/` | Task ownership, coordination, and review records |
 | `src/`, `server/`, `playtest/`, root JS tooling | Historical browser implementation and its tests |
@@ -136,6 +136,6 @@ README.
 
 ## Attribution
 
-Verdigris grew from Delaford, created by Dan Jasnowski, and preserves its
+This project grew from Delaford, created by Dan Jasnowski, and preserves its
 MIT-licensed foundation. The original copyright notice remains in `LICENSE`.
 Additional asset-specific credits are kept beside their respective assets.
