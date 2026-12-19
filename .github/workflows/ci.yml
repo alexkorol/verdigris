@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: '22'
       - name: Verify CI path classification
-        run: node --test scripts/classify-ci-change.test.mjs
+        run: node --test scripts/classify-ci-change.test.mjs playtest/lib/session-arc-threat.test.mjs
       - name: Classify exact changed paths
         id: scope
         run: node scripts/classify-ci-change.mjs >> "$GITHUB_OUTPUT"
